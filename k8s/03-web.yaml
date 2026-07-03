@@ -1,0 +1,45 @@
+# The Flask web app -> Deployment (multiple pods) + Service (LoadBalancer)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lms-web
+spec:
+  replicas: 2                       # rubric: "More than one Web Server"
+  selector:
+    matchLabels: { app: lms-web }
+  template:
+    metadata:
+      labels: { app: lms-web }
+    spec:
+      containers:
+        - name: web
+          # Build & push your image first, then set it here:
+          #   docker build -t <ecr-repo>/lms-web:v1 ./app && docker push ...
+          image: REPLACE_WITH_YOUR_IMAGE:latest
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - configMapRef: { name: lms-config }   # DB_HOST/DB_NAME/DB_PORT
+            - secretRef:    { name: lms-db-secret } # DB_USER/DB_PASSWORD
+          resources:                # required for HPA to read CPU %
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "256Mi" }
+          readinessProbe:
+            httpGet: { path: /readyz, port: 5000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 5000 }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lms-web
+spec:
+  type: LoadBalancer            # rubric: "External Load Balancer"
+  selector: { app: lms-web }
+  ports:
+    - port: 80
+      targetPort: 5000

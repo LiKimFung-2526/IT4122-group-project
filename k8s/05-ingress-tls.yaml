@@ -1,0 +1,41 @@
+# HTTPS via Let's Encrypt using cert-manager.
+# rubric: "Domain Name" + HTTPS.  Requires: an Ingress controller (e.g. nginx
+# or AWS ALB) and cert-manager installed. See docs/04-lets-encrypt-ssl.md.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: benny.7639@gmail.com          # <-- your email for expiry notices
+    privateKeySecretRef:
+      name: letsencrypt-prod-account-key
+    solvers:
+      - http01:
+          ingress:
+            class: nginx                  # use "alb" if on AWS ALB ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: lms-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - lms.example.com                 # <-- your real domain
+      secretName: lms-tls                 # cert-manager creates this automatically
+  rules:
+    - host: lms.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: lms-web
+                port:
+                  number: 80

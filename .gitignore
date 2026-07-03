@@ -1,0 +1,8 @@
+# Documentation files
+*.md
+README*
+.DS_Store
+
+# Environment files
+.env
+.env.*

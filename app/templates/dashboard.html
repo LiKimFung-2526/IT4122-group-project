@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Dashboard &middot; DILWL Campus LMS{% endblock %}
+{% block content %}
+  <h2 style="margin:0 0 4px;">My courses</h2>
+  <p style="color:var(--muted); margin-top:0;">Welcome back, {{ user.name }}.</p>
+
+  <div class="grid">
+    {% for c in courses %}
+      <a class="course" href="{{ url_for('course_detail', course_id=c.id) }}">
+        <div class="banner">📘</div>
+        <div class="body">
+          <div class="code">{{ c.code }}</div>
+          <div class="name">{{ c.title }}</div>
+          <div class="tch">👤 {{ c.teacher }}</div>
+          {% if c.id in my_ids %}<div style="margin-top:8px"><span class="badge">Enrolled</span></div>{% endif %}
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+
+  {% if user.role in ['admin','teacher'] %}
+  <div class="card" style="margin-top:24px">
+    <h3 style="margin-top:0">➕ Add a course (writes to the DB)</h3>
+    <form method="post" action="{{ url_for('add_course') }}">
+      <input name="code" placeholder="ITP4999" required>
+      <input name="title" placeholder="Course title" required style="min-width:220px">
+      <input name="teacher" placeholder="Teacher name" required>
+      <button class="btn" type="submit">Add course</button>
+    </form>
+  </div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,39 @@
+# Local testing stack: Flask web app + MySQL (mirrors the AWS design).
+# Usage:  docker compose up --build   ->  open http://localhost:8080
+name: campus-lms
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpw
+      MYSQL_DATABASE: campus_lms
+      MYSQL_USER: lms
+      MYSQL_PASSWORD: lmspw
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpw"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: ./app
+    environment:
+      DB_HOST: db
+      DB_USER: lms
+      DB_PASSWORD: lmspw
+      DB_NAME: campus_lms
+      DB_PORT: "3306"
+      FLASK_SECRET_KEY: local-dev-secret
+    ports:
+      - "8080:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:

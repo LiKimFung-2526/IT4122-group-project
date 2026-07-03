@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Login &middot; DILWL Campus LMS{% endblock %}
+{% block content %}
+<div class="card" style="max-width:380px; margin:40px auto;">
+  <h2 style="margin-top:0; color:var(--vtc-dark);">Sign in</h2>
+  <form method="post" action="{{ url_for('login') }}">
+    <p><input name="username" placeholder="Username" style="width:100%" required></p>
+    <p><input name="password" type="password" placeholder="Password" style="width:100%" required></p>
+    <button class="btn" type="submit" style="width:100%">Login</button>
+  </form>
+  <p style="font-size:12px; color:var(--muted); margin-top:16px;">
+    Demo accounts:<br>
+    <b>admin</b> / admin123 &middot; <b>teacher</b> / teach123 &middot; <b>student</b> / study123
+  </p>
+</div>
+{% endblock %}

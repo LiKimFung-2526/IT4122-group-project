@@ -1,0 +1,45 @@
+# In-cluster MySQL (the "1 Centralised DB").
+# On AWS you can DELETE this file and instead point DB_HOST at an RDS endpoint
+# to score the "Cloud Native DB with secure secret" checkpoint.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mysql }
+  template:
+    metadata:
+      labels: { app: mysql }
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: "rootpw"
+            - name: MYSQL_DATABASE
+              valueFrom: { configMapKeyRef: { name: lms-config, key: DB_NAME } }
+            - name: MYSQL_USER
+              valueFrom: { secretKeyRef: { name: lms-db-secret, key: DB_USER } }
+            - name: MYSQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: lms-db-secret, key: DB_PASSWORD } }
+          ports:
+            - containerPort: 3306
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: data
+          emptyDir: {}          # demo only; use a PVC for persistence
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+spec:
+  selector: { app: mysql }
+  ports:
+    - port: 3306
+      targetPort: 3306
