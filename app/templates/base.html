@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}DILWL Campus LMS{% endblock %}</title>
+  <style>
+    :root { --vtc:#e57200; --vtc-dark:#b95c00; --ink:#222; --muted:#6b7280; --line:#e5e7eb; }
+    * { box-sizing:border-box; }
+    body { font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif; margin:0; background:#f4f5f7; color:var(--ink); }
+    a { color:var(--vtc-dark); text-decoration:none; }
+    header.top { background:#fff; border-bottom:3px solid var(--vtc); padding:12px 24px; display:flex; align-items:center; justify-content:space-between; }
+    header.top .brand { font-weight:700; font-size:18px; color:var(--vtc-dark); }
+    header.top nav a { margin-left:18px; color:#444; font-size:14px; }
+    header.top .who { font-size:13px; color:var(--muted); }
+    .pod { font-size:11px; background:#f1f2f4; color:#888; padding:3px 9px; border-radius:20px; margin-left:10px; }
+    main { max-width:960px; margin:24px auto; padding:0 16px; }
+    .flash { background:#fdecea; color:#8a1c14; border:1px solid #f5c6c2; padding:10px 14px; border-radius:8px; margin-bottom:16px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.05); padding:20px; margin-bottom:20px; }
+    .btn { background:var(--vtc); color:#fff; border:0; padding:9px 16px; border-radius:8px; cursor:pointer; font-size:14px; display:inline-block; }
+    .btn:hover { background:var(--vtc-dark); }
+    .btn.grey { background:#6b7280; } .btn.grey:hover { background:#4b5563; }
+    .btn.red  { background:#c0392b; } .btn.red:hover  { background:#96281b; }
+    input { padding:9px 10px; border:1px solid #ccc; border-radius:8px; font-size:14px; }
+    table { width:100%; border-collapse:collapse; }
+    th,td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); font-size:14px; }
+    th { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
+    .course { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff; }
+    .course .banner { height:90px; background:linear-gradient(135deg,var(--vtc),#f0a35a); display:flex; align-items:center; justify-content:center; color:#fff; font-size:34px; }
+    .course .body { padding:14px; } .course .code { color:var(--vtc-dark); font-weight:700; font-size:13px; }
+    .course .name { margin:4px 0 8px; font-weight:600; } .course .tch { color:var(--muted); font-size:12px; }
+    .badge { display:inline-block; background:#e8f5e9; color:#256029; font-size:11px; padding:2px 8px; border-radius:20px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">🎓 DILWL Campus LMS</div>
+    <div>
+      {% if user %}
+        <nav style="display:inline">
+          <a href="{{ url_for('dashboard') }}">Dashboard</a>
+          <a href="{{ url_for('logout') }}">Logout</a>
+        </nav>
+        <span class="who">&nbsp; {{ user.name }} ({{ user.role }})</span>
+      {% endif %}
+      <span class="pod" title="hostname of the pod that served this request">pod: {{ pod }}</span>
+    </div>
+  </header>
+  <main>
+    {% with msgs = get_flashed_messages() %}
+      {% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

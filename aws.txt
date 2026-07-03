@@ -1,0 +1,91 @@
+==================================================================
+ DILWL LMS - AWS CLI 指令備忘 (aws.txt)
+ AWS Academy Learner Lab / us-east-1
+ 用法：逐段 copy 落 terminal。# 開頭係註解，唔會執行。
+==================================================================
+
+
+# ===== 0. 設定 AWS CLI 憑證 =====================================
+# Learner Lab 撳「AWS Details → AWS CLI」，copy 嗰段貼落 ~/.aws/credentials
+# (session token 約 4 小時到期，過期要重新 copy)
+aws sts get-caller-identity          # 確認連到，順便睇 Account ID
+export AWS_REGION=us-east-1
+
+
+# ===== 1. S3 BUCKET（一鍵）======================================
+cd /home/gp/moodle-flask
+bash scripts/setup-s3.sh
+# 或自訂名：
+# S3_BUCKET=dilwl-lms-files-benny bash scripts/setup-s3.sh
+
+
+# ===== 1b. S3 BUCKET（純手動 CLI，唔想用 script）================
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+BUCKET=dilwl-lms-files-$ACCOUNT
+
+# 建 bucket
+aws s3 mb s3://$BUCKET --region us-east-1
+
+# 安全預設：封鎖 public access（app 用 presigned URL，唔使開 public）
+aws s3api put-public-access-block --bucket $BUCKET \
+  --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+
+# 測試上載 + 列出
+echo "test file" > f.txt
+aws s3 cp f.txt s3://$BUCKET/course-1/f.txt
+aws s3 ls s3://$BUCKET/course-1/
+
+# 顯示 Bucket ARN（IAM policy 先用到）
+echo "Bucket ARN: arn:aws:s3:::$BUCKET"
+
+
+# ===== 2. IAM POLICY（ARN 喺呢度用；Learner Lab 多數唔使做）======
+# 註：LabRole 通常已有 S3 權限，app 喺 EC2/EKS 自動用到，唔使建 policy。
+# 呢段主要係放落報告，解釋權限點嚟。
+cat > lms-s3-policy.json <<'JSON'
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["s3:PutObject","s3:GetObject","s3:ListBucket","s3:DeleteObject"],
+    "Resource": ["arn:aws:s3:::BUCKET_NAME","arn:aws:s3:::BUCKET_NAME/*"]
+  }]
+}
+JSON
+# 記得將 BUCKET_NAME 換成真名，然後（如權限容許）：
+# aws iam create-policy --policy-name dilwl-lms-s3 --policy-document file://lms-s3-policy.json
+
+
+# ===== 3. RDS 連線測試 =========================================
+# ⚠️ RDS endpoint 解到 private IP (10.x)，只可以喺 VPC 內部連。
+#    要喺同 VPC 嘅 EC2 / Cloud9 行以下指令，laptop/外部連唔到。
+export DB_HOST=database-1.cotjzekvt78t.us-east-1.rds.amazonaws.com
+export DB_USER=Admin4122
+export DB_PASSWORD='4122EAProject'     # 只喺 shell，唔好寫入會 push 嘅檔案
+
+# 方法 A：用 mysql client
+sudo dnf install -y mariadb105
+mysql -h $DB_HOST -u $DB_USER -p        # 入面：CREATE DATABASE campus_lms; SHOW DATABASES;
+
+# 方法 B：用專案個 test 腳本（會自動建 campus_lms + SHOW DATABASES）
+cd /home/gp/moodle-flask/app && python test_db.py
+
+
+# ===== 4. 行 APP 連 S3 + RDS（喺 VPC 內 EC2）====================
+docker build -t lms-web ./app
+docker run -p 8080:5000 \
+  -e APP_CONFIG=production \
+  -e DB_PASSWORD="$DB_PASSWORD" \
+  -e S3_BUCKET=$BUCKET \
+  -e FLASK_SECRET_KEY=$(openssl rand -hex 16) \
+  -e AWS_REGION=us-east-1 \
+  lms-web
+# 註：喺 EC2(LabRole) boto3 自動攞 credentials；laptop 就要另加
+#     -e AWS_ACCESS_KEY_ID=... -e AWS_SECRET_ACCESS_KEY=... -e AWS_SESSION_TOKEN=...
+
+
+# ===== 5. 清理（Demo 完慳額度）=================================
+aws s3 rb s3://$BUCKET --force          # 刪 bucket + 內容
+# RDS / EC2 喺 Console 手動 Delete / Terminate
+==================================================================

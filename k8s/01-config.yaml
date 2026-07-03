@@ -1,0 +1,24 @@
+# Non-secret settings  ->  ConfigMap  (Bonus: "Use ConfigMap to store settings")
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lms-config
+data:
+  DB_HOST: "mysql"          # in-cluster MySQL service; on AWS use the RDS endpoint
+  DB_NAME: "campus_lms"
+  DB_PORT: "3306"
+---
+# Secret  ->  DB credentials  (rubric: "secure database secret")
+# NOTE: values are base64. Create with kubectl instead of committing real creds:
+#   kubectl create secret generic lms-db-secret \
+#     --from-literal=DB_USER=lms --from-literal=DB_PASSWORD='StrongPw!'
+apiVersion: v1
+kind: Secret
+metadata:
+  name: lms-db-secret
+type: Opaque
+data:
+  DB_USER: bG1z             # "lms"
+  DB_PASSWORD: bG1zcHc=     # "lmspw"  <-- change for real demo
+  # SECRET_KEY signs the login cookie; all pods MUST share the same value.
+  FLASK_SECRET_KEY: Y2hhbmdlLW1lLWluLXByb2Q=   # "change-me-in-prod"
